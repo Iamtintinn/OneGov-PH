@@ -186,23 +186,53 @@ def set_profile_extra(user, extra):
     set_extended(user, ext)
 
 
+def _as_datetime(value):
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str) and value.strip():
+        text = value.strip()
+        try:
+            return datetime.fromisoformat(text)
+        except ValueError:
+            pass
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(text, fmt)
+            except ValueError:
+                continue
+    return None
+
+
 def get_login_activity(user):
     ext = get_extended(user)
     logs = ext.get("login_activity")
     if not isinstance(logs, list):
         logs = []
-    return logs[:20]
+    activity = []
+    for entry in logs:
+        if not isinstance(entry, dict):
+            continue
+        ip = (entry.get("ip") or "").strip()
+        activity.append({
+            "created_at": _as_datetime(entry.get("at") or entry.get("created_at")),
+            "action": entry.get("action") or "Login",
+            "description": entry.get("description") or (f"Signed in from {ip}." if ip else "—"),
+        })
+    return activity[:20]
 
 
-def record_login_activity(user, ip_address=None, user_agent=None):
+def record_login_activity(user, ip_address=None, user_agent=None, action="Login", description=None):
     ext = get_extended(user)
     logs = ext.get("login_activity")
     if not isinstance(logs, list):
         logs = []
+    ip = (ip_address or "")[:64]
     logs.insert(0, {
         "at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "ip": (ip_address or "")[:64],
+        "ip": ip,
         "user_agent": (user_agent or "")[:255],
+        "action": action or "Login",
+        "description": description or f"Signed in from {ip or 'unknown IP'}.",
     })
     ext["login_activity"] = logs[:20]
     ext["last_login_at"] = logs[0]["at"]
@@ -211,7 +241,7 @@ def record_login_activity(user, ip_address=None, user_agent=None):
 
 def get_last_login(user):
     ext = get_extended(user)
-    return ext.get("last_login_at") or ""
+    return _as_datetime(ext.get("last_login_at"))
 
 
 def profile_picture_url(user):

@@ -3,13 +3,13 @@
 {% block body_class %}{{ 'citizen-dashboard admin-dashboard' if admin_settings_mode else 'citizen-dashboard' }}{% endblock %}
 {% block site_header %}{% include "admin/_header.html" if admin_settings_mode else "citizen/_header.html" %}{% endblock %}
 {% block content %}
-<div class="{{ 'admin-main' if admin_settings_mode else 'dash-page site-width' }}">
-  <section class="citizen-settings-page {{ 'citizen-settings-page--admin adm-dash' if admin_settings_mode else '' }}" aria-labelledby="settings-heading">
-    <div class="citizen-settings-hero {{ 'adm-dash-head' if admin_settings_mode else '' }}">
-      <div class="{{ 'adm-dash-head-copy' if admin_settings_mode else '' }}">
+<div class="admin-main">
+  <section class="citizen-settings-page citizen-settings-page--admin" aria-labelledby="settings-heading">
+    <div class="citizen-settings-hero">
+      <div>
         <p class="dash-kicker">{{ 'Account Settings' if admin_settings_mode else 'Citizen Account' }}</p>
         <h1 id="settings-heading">{{ 'Settings' if admin_settings_mode else 'Account Settings' }}</h1>
-        <p class="citizen-list-sub {{ 'adm-dash-sub' if admin_settings_mode else '' }}">Manage your profile, security, notifications, privacy, and application preferences in one place.</p>
+        <p class="citizen-list-sub">Manage your profile, security, notifications, privacy, and application preferences in one place.</p>
       </div>
     </div>
 
@@ -244,9 +244,9 @@
         <section class="cset-card">
           <div class="cset-card-head"><div><p class="cset-kicker">Help</p><h3>Help & Support</h3></div></div>
           <div class="cset-help-links">
-            <a class="cset-help-link" href="{{ url_for('main.support') }}"><strong>Contact support</strong><span>Reach the OneGov PH support team.</span></a>
-            <a class="cset-help-link" href="{{ url_for('main.faq') }}"><strong>FAQs</strong><span>Find answers to common questions.</span></a>
-            <a class="cset-help-link" href="{{ url_for('main.privacy') }}"><strong>Terms and privacy policy</strong><span>Review policies governing your account.</span></a>
+            <div class="cset-help-link"><strong>Contact support</strong><span>Use the report form below. For record-specific concerns, contact the responsible office shown on your application.</span></div>
+            <div class="cset-help-link"><strong>FAQs</strong><span>Review the service details and requirements shown on each service page before applying.</span></div>
+            <div class="cset-help-link"><strong>Terms and privacy policy</strong><span>OneGov PH only collects the information needed to process your requests and keep your account secure.</span></div>
           </div>
           <hr class="cset-divider">
           <h4 class="cset-subhead">Report a problem</h4>

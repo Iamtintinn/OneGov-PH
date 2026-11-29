@@ -44,7 +44,13 @@ def _record_user_session(user):
         sid = session.get("_id") or session.get("_user_id") or ""
         rec = UserSession(user_id=user.user_id, session_token=str(sid)[:255], ip_address=ip, user_agent=ua)
         db.session.add(rec)
-        record_login_activity(user, "login", f"Signed in from {ip or 'unknown IP'}.")
+        record_login_activity(
+            user,
+            ip_address=ip,
+            user_agent=ua,
+            action="Login",
+            description=f"Signed in from {ip or 'unknown IP'}.",
+        )
         db.session.commit()
     except Exception:
         try:

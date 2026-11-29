@@ -1,99 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Citizen dashboard · OneGov PH{% endblock %}
+{% block title %}Citizen Dashboard · OneGov PH{% endblock %}
 {% block body_class %}citizen-dashboard{% endblock %}
 {% block site_header %}{% include "citizen/_header.html" %}{% endblock %}
 {% block content %}
 {% set ready_count = summary.ready_for_pickup if summary.ready_for_pickup is defined else 0 %}
 {% set completion = profile_completion.percent if profile_completion else 0 %}
-<div class="dash-page dash-pro site-width">
-  <section class="pro-hero" aria-labelledby="welcome-heading">
-    <div class="pro-hero-main">
-      <p class="pro-kicker">Citizen Workspace</p>
-      <h1 id="welcome-heading">Welcome back, {{ current_user.first_name or current_user.full_name or "Citizen" }}</h1>
-      <p class="pro-subtitle">Manage applications, track progress, review payments, and access your government documents in one secure dashboard.</p>
-      <div class="pro-hero-actions">
-        <a class="dash-button dash-button-apply" href="{{ url_for('citizen.services') }}">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          Apply for a service
-        </a>
-        <a class="dash-button pro-btn-soft" href="{{ url_for('citizen.tracking') }}">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          Track applications
-        </a>
-        <a class="dash-button pro-btn-soft" href="{{ url_for('citizen.profile') }}">Complete profile</a>
-      </div>
+<div class="admin-main adm-dash cdz-dash">
+  <header class="adm-dash-header">
+    <div>
+      <p class="admin-eyebrow">CITIZEN WORKSPACE</p>
+      <h1>Welcome back, {{ current_user.first_name or current_user.full_name or "Citizen" }}</h1>
+      <p class="adm-dash-welcome">Manage applications, track progress, review payments, and access your government documents in one secure dashboard.</p>
+      {% if now %}<div class="adm-dash-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>{{ now.strftime('%A, %B %d, %Y') }}</span></div>{% endif %}
     </div>
-    <div class="pro-hero-side">
-      <div class="pro-profile-card">
-        <div class="pro-profile-head">
-          <span class="pro-avatar" aria-hidden="true">{{ (current_user.first_name or 'C')[:1]|upper }}</span>
-          <div>
-            <p class="pro-profile-name">{{ current_user.full_name or (current_user.first_name ~ ' ' ~ current_user.last_name) }}</p>
-            <p class="pro-profile-meta">{{ current_user.email }}</p>
-          </div>
-        </div>
-        <div class="pro-completion">
-          <div class="pro-completion-top"><span>Profile completion</span><strong>{{ completion }}%</strong></div>
-          <div class="pro-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ completion }}" aria-label="Profile completion {{ completion }} percent"><span style="width: {{ completion }}%"></span></div>
-          <p class="pro-muted">{% if profile_completion.missing %}Missing: {{ profile_completion.missing|join(', ') }}{% else %}Your basic account details are complete.{% endif %}</p>
-        </div>
-        <div class="pro-hero-badges">
-          <span class="pro-badge pro-badge-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>{{ current_user.email_verification_status|replace('_',' ')|title }}</span>
-          <span class="pro-badge pro-badge-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>OTP {{ "On" if current_user.login_otp_enabled else "Off" }}</span>
-          <span class="pro-badge pro-badge-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>{{ unread_notification_count }} unread</span>
-        </div>
-      </div>
+    <div class="adm-dash-actions">
+      <a class="cset-btn cset-btn-primary" href="{{ url_for('citizen.services') }}">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        Apply for a Service
+      </a>
+      <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.tracking') }}">Track Applications</a>
+      <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.profile') }}">Complete Profile</a>
     </div>
+  </header>
+
+  <section class="adm-stats-group" aria-label="Overview statistics">
+    <a class="adm-stat-cell adm-tone-blue" href="{{ url_for('citizen.applications') }}">
+      <div class="adm-stat-label-row"><span class="adm-stat-icon adm-stat-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg></span><span class="adm-stat-label">Total Applications</span></div>
+      <div class="adm-stat-value">{{ summary.total }}</div>
+      <div class="adm-stat-sub">Every application on your account</div>
+    </a>
+    <a class="adm-stat-cell adm-tone-amber" href="{{ url_for('citizen.tracking') }}">
+      <div class="adm-stat-label-row"><span class="adm-stat-icon adm-stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span class="adm-stat-label">Pending Review</span></div>
+      <div class="adm-stat-value">{{ summary.pending }}</div>
+      <div class="adm-stat-sub">Submitted, review, documents, or payment</div>
+    </a>
+    <a class="adm-stat-cell adm-tone-violet" href="{{ url_for('citizen.tracking') }}">
+      <div class="adm-stat-label-row"><span class="adm-stat-icon adm-stat-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span class="adm-stat-label">In Progress</span></div>
+      <div class="adm-stat-value">{{ summary.in_progress }}</div>
+      <div class="adm-stat-sub">Approved, paid, scheduled, or processing</div>
+    </a>
+    <a class="adm-stat-cell adm-tone-teal" href="{{ url_for('citizen.applications') }}">
+      <div class="adm-stat-label-row"><span class="adm-stat-icon adm-stat-icon-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m16 19 2 2 4-4"/></svg></span><span class="adm-stat-label">Ready for Pickup</span></div>
+      <div class="adm-stat-value">{{ ready_count }}</div>
+      <div class="adm-stat-sub">Applications ready for release or pickup</div>
+    </a>
+    <a class="adm-stat-cell adm-tone-green" href="{{ url_for('citizen.applications') }}">
+      <div class="adm-stat-label-row"><span class="adm-stat-icon adm-stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></span><span class="adm-stat-label">Completed</span></div>
+      <div class="adm-stat-value">{{ summary.completed }}</div>
+      <div class="adm-stat-sub">Successfully completed applications</div>
+    </a>
   </section>
 
-  <section class="dash-section" aria-labelledby="summary-heading">
-    <div class="section-heading pro-section-head">
-      <div><p class="pro-kicker">Overview</p><h2 id="summary-heading">Application summary</h2></div>
-      <a href="{{ url_for('citizen.applications') }}" class="pro-link">View all applications</a>
+  <section class="adm-panel">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-4 4"/></svg></span>
+        <div><p class="admin-eyebrow">ACTIVITY ANALYTICS</p><h2>Application insights</h2></div>
+      </div>
+      <span class="adm-pill">{{ analytics.total_apps }} application{{ '' if analytics.total_apps == 1 else 's' }}</span>
     </div>
-    <div class="pro-stats-grid">
-      <article class="pro-stat pro-stat-blue">
-        <div class="pro-stat-top"><span class="pro-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg></span><span class="pro-stat-tag">All records</span></div>
-        <p class="pro-stat-value">{{ summary.total }}</p>
-        <h3>Total applications</h3>
-        <p class="pro-stat-note">Every application on your account</p>
-      </article>
-      <article class="pro-stat pro-stat-amber">
-        <div class="pro-stat-top"><span class="pro-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span class="pro-stat-tag">Action needed</span></div>
-        <p class="pro-stat-value">{{ summary.pending }}</p>
-        <h3>Pending review</h3>
-        <p class="pro-stat-note">Submitted, review, documents, or payment</p>
-      </article>
-      <article class="pro-stat pro-stat-indigo">
-        <div class="pro-stat-top"><span class="pro-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span class="pro-stat-tag">Active</span></div>
-        <p class="pro-stat-value">{{ summary.in_progress }}</p>
-        <h3>In progress</h3>
-        <p class="pro-stat-note">Approved, paid, scheduled, or processing</p>
-      </article>
-      <article class="pro-stat pro-stat-violet">
-        <div class="pro-stat-top"><span class="pro-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m16 19 2 2 4-4"/></svg></span><span class="pro-stat-tag">Release</span></div>
-        <p class="pro-stat-value">{{ ready_count }}</p>
-        <h3>Ready for pickup</h3>
-        <p class="pro-stat-note">Applications ready for release/pickup</p>
-      </article>
-      <article class="pro-stat pro-stat-green">
-        <div class="pro-stat-top"><span class="pro-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></span><span class="pro-stat-tag">Finished</span></div>
-        <p class="pro-stat-value">{{ summary.completed }}</p>
-        <h3>Completed</h3>
-        <p class="pro-stat-note">Successfully completed applications</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="dash-section" aria-labelledby="insights-heading">
-    <div class="section-heading pro-section-head">
-      <div><p class="pro-kicker">Insights</p><h2 id="insights-heading">Activity & status analytics</h2></div>
-    </div>
-    <div class="pro-insights-grid">
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-indigo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span><div><h3>Status distribution</h3><p>Based on your {{ analytics.total_apps }} application{{ '' if analytics.total_apps == 1 else 's' }}</p></div></div>
+    <div class="adm-charts-grid">
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Status distribution</div>
         {% if analytics.status_chart %}
-        <div class="pro-donut-wrap">
+        <div class="pro-donut-wrap cdz-donut-wrap">
           <div class="pro-donut" style="background: {{ analytics.donut_gradient }};" aria-hidden="true"><div class="pro-donut-hole"><strong>{{ analytics.total_apps }}</strong><span>Total</span></div></div>
           <ul class="pro-legend" aria-label="Application status distribution">
             {% for item in analytics.status_chart %}
@@ -102,15 +72,15 @@
           </ul>
         </div>
         {% else %}
-        <div class="pro-empty-chart">
+        <div class="pro-empty-chart cdz-empty-chart">
           <div class="pro-donut pro-donut-empty" aria-hidden="true"><div class="pro-donut-hole"><strong>0</strong><span>No data</span></div></div>
           <p>No application status data yet. Start by applying for a service.</p>
         </div>
         {% endif %}
-      </article>
+      </div>
 
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-cyan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="9" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg></span><div><h3>Submissions (last 6 months)</h3><p>Applications submitted from your account</p></div></div>
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Submissions (last 6 months)</div>
         <div class="pro-bars" role="img" aria-label="Monthly application submissions for the last six months">
           {% for bar in analytics.monthly_chart %}
           <div class="pro-bar-col">
@@ -120,230 +90,321 @@
           </div>
           {% endfor %}
         </div>
-        {% if analytics.monthly_max == 0 %}<p class="pro-muted pro-center">No submissions in the last 6 months.</p>{% endif %}
-      </article>
+        {% if analytics.monthly_max == 0 %}<p class="cdz-note">No submissions in the last 6 months.</p>{% endif %}
+      </div>
 
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-emerald"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span><div><h3>Payments snapshot</h3><p>Recorded payment activity</p></div></div>
-        <div class="pro-kpi-list">
-          <div class="pro-kpi pro-kpi-emerald"><span class="pro-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div><p class="pro-kpi-label">Total paid</p><p class="pro-kpi-value">₱{{ analytics.paid_total }}</p></div></div>
-          <div class="pro-kpi pro-kpi-amber"><span class="pro-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><div><p class="pro-kpi-label">Pending payments</p><p class="pro-kpi-value">{{ analytics.pending_payments }}</p></div></div>
-          <div class="pro-kpi pro-kpi-blue"><span class="pro-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><div><p class="pro-kpi-label">Payment records</p><p class="pro-kpi-value">{{ analytics.total_payments }}</p></div></div>
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Payments snapshot</div>
+        <div class="adm-mini-stats cdz-mini-3">
+          <div class="adm-mini-stat"><span>Total Paid</span><strong>₱{{ analytics.paid_total }}</strong></div>
+          <div class="adm-mini-stat"><span>Pending</span><strong>{{ analytics.pending_payments }}</strong></div>
+          <div class="adm-mini-stat"><span>Records</span><strong>{{ analytics.total_payments }}</strong></div>
         </div>
-        <div class="pro-progress-stack">
+        <div class="cdz-note">Recorded payment activity tied to your applications.</div>
+      </div>
+
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Application progress</div>
+        <div class="pro-progress-stack cdz-meters">
           {% set total = summary.total if summary.total else 1 %}
           <div class="pro-meter"><div class="pro-meter-top"><span>Pending review</span><span>{{ summary.pending }}</span></div><div class="pro-meter-track"><span style="width: {{ (summary.pending / total * 100) if summary.total else 0 }}%; background:#F59E0B"></span></div></div>
           <div class="pro-meter"><div class="pro-meter-top"><span>In progress</span><span>{{ summary.in_progress }}</span></div><div class="pro-meter-track"><span style="width: {{ (summary.in_progress / total * 100) if summary.total else 0 }}%; background:#6366F1"></span></div></div>
           <div class="pro-meter"><div class="pro-meter-top"><span>Completed</span><span>{{ summary.completed }}</span></div><div class="pro-meter-track"><span style="width: {{ (summary.completed / total * 100) if summary.total else 0 }}%; background:#16A34A"></span></div></div>
         </div>
-      </article>
-    </div>
-  </section>
-
-  <section class="dash-section" aria-labelledby="quick-heading">
-    <div class="section-heading pro-section-head"><div><p class="pro-kicker">Shortcuts</p><h2 id="quick-heading">Quick actions</h2></div></div>
-    <div class="pro-quick-grid">
-      <a class="pro-quick pro-q-blue" href="{{ url_for('citizen.services') }}"><span class="pro-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span class="pro-quick-body"><span class="pro-quick-title">Apply for a Service</span><span class="pro-quick-text">Browse the catalog and start a new application.</span></span><span class="pro-quick-arrow">→</span></a>
-      <a class="pro-quick pro-q-indigo" href="{{ url_for('citizen.tracking') }}"><span class="pro-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><path d="m16.5 17.5 2 2"/></svg></span><span class="pro-quick-body"><span class="pro-quick-title">Track My Application</span><span class="pro-quick-text">Monitor timelines, status updates, and progress.</span></span><span class="pro-quick-arrow">→</span></a>
-      <a class="pro-quick pro-q-teal" href="{{ url_for('citizen.payments') }}"><span class="pro-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><span class="pro-quick-body"><span class="pro-quick-title">View Payments</span><span class="pro-quick-text">Check payment status and available confirmations.</span></span><span class="pro-quick-arrow">→</span></a>
-      <a class="pro-quick pro-q-rose" href="#notifications"><span class="pro-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="pro-quick-body"><span class="pro-quick-title">Notifications</span><span class="pro-quick-text">{% if unread_notification_count %}{{ unread_notification_count }} unread update{{ '' if unread_notification_count == 1 else 's' }}{% else %}You’re all caught up{% endif %}</span></span><span class="pro-quick-arrow">→</span></a>
-      <a class="pro-quick pro-q-emerald" href="#my-documents"><span class="pro-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></span><span class="pro-quick-body"><span class="pro-quick-title">My Documents</span><span class="pro-quick-text">Access uploaded files and available confirmations.</span></span><span class="pro-quick-arrow">→</span></a>
-      <a class="pro-quick pro-q-violet" href="{{ url_for('citizen.profile') }}"><span class="pro-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.5 4.8-5 8-5s6.2 1.5 8 5"/></svg></span><span class="pro-quick-body"><span class="pro-quick-title">Profile & Security</span><span class="pro-quick-text">Update your details, password, and OTP settings.</span></span><span class="pro-quick-arrow">→</span></a>
-    </div>
-  </section>
-
-  <section class="dash-section" id="my-applications" aria-labelledby="applications-heading">
-    <div class="section-heading pro-section-head"><div><p class="pro-kicker">Applications</p><h2 id="applications-heading">Recent applications</h2></div><a href="{{ url_for('citizen.applications') }}" class="pro-link">View all</a></div>
-    {% if recent_rows %}
-    <div class="pro-panel pro-table-panel">
-      <div class="table-wrap">
-        <table class="app-table pro-table">
-          <thead><tr><th scope="col">Application</th><th scope="col">Service</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Last update</th><th scope="col">Action</th></tr></thead>
-          <tbody>
-            {% for row in recent_rows %}
-            {% set application = row.application %}
-            <tr>
-              <td data-label="Application"><strong class="pro-mono">{{ application.tracking_number }}</strong></td>
-              <td data-label="Service">{{ application.service.service_name }}<br><small class="pro-muted">{{ application.department.department_name }}</small></td>
-              <td data-label="Submitted">{{ application.submission_date.strftime("%d %b %Y") if application.submission_date else "—" }}</td>
-              <td data-label="Status">{% with status=application.application_status, labels=status_labels_for(application.service, application) %}{% include "applications/_status.html" %}{% endwith %}</td>
-              <td data-label="Progress">
-                <div class="pro-progress-inline"><div class="pro-bar pro-bar-sm"><span style="width: {{ row.progress.percent }}%"></span></div><small>{{ row.progress.percent }}%</small></div>
-              </td>
-              <td data-label="Last update">{% if row.latest_event %}{{ row.latest_event.recorded_at.strftime("%d %b %Y") if row.latest_event.recorded_at else "—" }}<br><small class="pro-muted">{{ row.latest_event.update_description[:70] }}{% if row.latest_event.update_description|length > 70 %}…{% endif %}</small>{% elif application.last_updated %}{{ application.last_updated.strftime("%d %b %Y") }}{% else %}—{% endif %}</td>
-              <td data-label="Action" class="pro-actions-cell">
-                {% if application.application_status == 'draft' %}
-                <a class="pro-chip-btn pro-chip-blue" href="{{ url_for('citizen.application_continue', application_id=application.application_id) }}">Continue</a>
-                {% else %}
-                <a class="pro-chip-btn pro-chip-blue" href="{{ url_for('citizen.application_detail', application_id=application.application_id) }}">Details</a>
-                <a class="pro-chip-btn pro-chip-soft" href="{{ url_for('citizen.tracking') }}#app-{{ application.application_id }}">Track</a>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
       </div>
     </div>
+  </section>
+
+  <section class="adm-panel">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span>
+        <div><p class="admin-eyebrow">APPLICATION MONITORING</p><h2>Recent applications</h2></div>
+      </div>
+      <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.applications') }}">View All Applications</a>
+    </div>
+    {% if recent_rows %}
+    <div class="adm-table-wrap">
+      <table class="adm-table adm-table-compact">
+        <thead><tr><th>Application ID</th><th>Service</th><th>Submitted</th><th>Status</th><th>Progress</th><th>Last Update</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for row in recent_rows %}
+          {% set application = row.application %}
+          {% set status_map = status_labels_for(application.service, application) %}
+          <tr>
+            <td><span class="adm-mono">{{ application.tracking_number }}</span></td>
+            <td>{{ application.service.service_name }}<br><span class="adm-muted">{{ application.department.department_name }}</span></td>
+            <td>{{ application.submission_date.strftime('%d %b %Y') if application.submission_date else '—' }}</td>
+            <td><span class="adm-status adm-status-{{ application.application_status }}">{{ status_map.get(application.application_status, application.application_status|replace('_',' ')|title) }}</span></td>
+            <td><div class="cdz-progress"><div class="cdz-progress-track"><span style="width: {{ row.progress.percent }}%"></span></div><small>{{ row.progress.percent }}%</small></div></td>
+            <td>{% if row.latest_event %}{{ row.latest_event.recorded_at.strftime('%d %b %Y') if row.latest_event.recorded_at else '—' }}<br><span class="adm-muted">{{ row.latest_event.update_description[:60] }}{% if row.latest_event.update_description|length > 60 %}…{% endif %}</span>{% elif application.last_updated %}{{ application.last_updated.strftime('%d %b %Y') }}{% else %}—{% endif %}</td>
+            <td>
+              <div class="adm-actions">
+                {% if application.application_status == 'draft' %}
+                <a class="adm-icon-btn adm-icon-btn-primary" href="{{ url_for('citizen.application_continue', application_id=application.application_id) }}"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg><span>Continue</span></a>
+                {% else %}
+                <a class="adm-icon-btn" href="{{ url_for('citizen.application_detail', application_id=application.application_id) }}"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Details</span></a>
+                <a class="adm-icon-btn adm-icon-btn-primary" href="{{ url_for('citizen.tracking') }}#app-{{ application.application_id }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Track</span></a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <div class="pro-panel pro-empty-panel"><div class="pro-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>No applications yet</h3><p>When you apply for a service, your recent applications and progress will appear here.</p><a class="dash-button dash-button-apply" href="{{ url_for('citizen.services') }}">Browse services</a></div>
+    <div class="adm-empty">
+      <p>No applications yet. When you apply for a service, your recent applications and progress will appear here.</p>
+      <a class="cset-btn cset-btn-primary" href="{{ url_for('citizen.services') }}">Browse Services</a>
+    </div>
     {% endif %}
   </section>
 
-  <section class="dash-section" aria-labelledby="timeline-heading">
-    <div class="section-heading pro-section-head"><div><p class="pro-kicker">Tracking</p><h2 id="timeline-heading">Timeline highlights</h2></div><a href="{{ url_for('citizen.tracking') }}" class="pro-link">Open full tracking</a></div>
+  <section class="adm-panel">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+        <div><p class="admin-eyebrow">SHORTCUTS</p><h2>Quick actions</h2></div>
+      </div>
+    </div>
+    <div class="adm-quick-grid">
+      <a class="adm-quick adm-quick-blue" href="{{ url_for('citizen.services') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">Apply for a Service</span><span class="cdz-quick-text">Browse the catalog and start a new application.</span></span><span class="cdz-quick-arrow">→</span></a>
+      <a class="adm-quick adm-quick-teal" href="{{ url_for('citizen.tracking') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><path d="m16.5 17.5 2 2"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">Track My Application</span><span class="cdz-quick-text">Monitor timelines, status updates, and progress.</span></span><span class="cdz-quick-arrow">→</span></a>
+      <a class="adm-quick adm-quick-green" href="{{ url_for('citizen.payments') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">View Payments</span><span class="cdz-quick-text">Check payment status and available confirmations.</span></span><span class="cdz-quick-arrow">→</span></a>
+      <a class="adm-quick adm-quick-pink" href="#notifications"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">Notifications</span><span class="cdz-quick-text">{% if unread_notification_count %}{{ unread_notification_count }} unread update{{ '' if unread_notification_count == 1 else 's' }}{% else %}You’re all caught up{% endif %}</span></span><span class="cdz-quick-arrow">→</span></a>
+      <a class="adm-quick adm-quick-amber" href="#my-documents"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">My Documents</span><span class="cdz-quick-text">Access uploaded files and available confirmations.</span></span><span class="cdz-quick-arrow">→</span></a>
+      <a class="adm-quick adm-quick-slate" href="{{ url_for('citizen.profile') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.5 4.8-5 8-5s6.2 1.5 8 5"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">Profile &amp; Security</span><span class="cdz-quick-text">Update your details, password, and OTP settings.</span></span><span class="cdz-quick-arrow">→</span></a>
+    </div>
+  </section>
+
+  <section class="adm-panel">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+        <div><p class="admin-eyebrow">TRACKING</p><h2>Timeline highlights</h2></div>
+      </div>
+      <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.tracking') }}">Open Full Tracking</a>
+    </div>
     {% if recent_rows %}
-    <div class="pro-timeline-grid">
+    <div class="cdz-timeline-grid">
       {% for row in recent_rows %}
       {% set application = row.application %}
-      <article class="pro-panel pro-timeline-card">
-        <div class="pro-timeline-head"><div><h3>{{ application.service.service_name }}</h3><p class="pro-muted pro-mono">{{ application.tracking_number }}</p></div>{% with status=application.application_status, labels=status_labels_for(application.service, application) %}{% include "applications/_status.html" %}{% endwith %}</div>
-        <ol class="pro-timeline">
-          <li class="is-done"><span class="pro-tl-dot"></span><div><strong>Submitted</strong><p>{{ application.submission_date.strftime("%d %b %Y, %H:%M") if application.submission_date else "Not yet submitted" }}</p></div></li>
+      {% set status_map = status_labels_for(application.service, application) %}
+      <article class="cdz-timeline-card">
+        <div class="cdz-timeline-head">
+          <div><h3>{{ application.service.service_name }}</h3><p class="adm-mono">{{ application.tracking_number }}</p></div>
+          <span class="adm-status adm-status-{{ application.application_status }}">{{ status_map.get(application.application_status, application.application_status|replace('_',' ')|title) }}</span>
+        </div>
+        <div class="adm-timeline">
+          <div class="adm-timeline-item">
+            <span class="adm-timeline-dot adm-timeline-success"></span>
+            <div class="adm-timeline-body">
+              <div class="adm-timeline-top"><strong>Submitted</strong><time>{{ application.submission_date.strftime('%d %b %Y, %H:%M') if application.submission_date else 'Not yet submitted' }}</time></div>
+            </div>
+          </div>
           {% for event in row.timeline %}
-          <li><span class="pro-tl-dot"></span><div><strong>{{ status_labels_for(application.service, application).get(event.new_status, event.new_status|replace('_',' ')|title) }}</strong><p>{{ event.recorded_at.strftime("%d %b %Y, %H:%M") if event.recorded_at else "" }} · {{ event.update_description }}</p></div></li>
+          <div class="adm-timeline-item">
+            <span class="adm-timeline-dot"></span>
+            <div class="adm-timeline-body">
+              <div class="adm-timeline-top"><strong>{{ status_map.get(event.new_status, event.new_status|replace('_',' ')|title) }}</strong><time>{{ event.recorded_at.strftime('%d %b %Y, %H:%M') if event.recorded_at else '' }}</time></div>
+              <p>{{ event.update_description }}</p>
+            </div>
+          </div>
           {% endfor %}
-          {% if not row.timeline %}<li><span class="pro-tl-dot"></span><div><p class="pro-muted">No status history recorded yet.</p></div></li>{% endif %}
-        </ol>
+          {% if not row.timeline %}<div class="adm-timeline-item"><span class="adm-timeline-dot"></span><div class="adm-timeline-body"><p class="adm-muted">No status history recorded yet.</p></div></div>{% endif %}
+        </div>
       </article>
       {% endfor %}
     </div>
     {% else %}
-    <p class="pro-panel pro-muted">Timeline details will appear after you submit an application.</p>
+    <div class="adm-empty"><p>Timeline details will appear after you submit an application.</p></div>
     {% endif %}
   </section>
 
-  <div class="pro-two-col">
-    <section class="dash-section pro-col" id="notifications" aria-labelledby="notifications-heading">
-      <div class="section-heading pro-section-head"><div><p class="pro-kicker">Updates</p><h2 id="notifications-heading">Notifications</h2></div>
-        <div class="pro-head-actions">{% if unread_notification_count %}<form method="post" action="{{ url_for('citizen.notifications_read_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('citizen.dashboard') }}"><button class="pro-chip-btn pro-chip-soft" type="submit">Mark all read</button></form>{% endif %}<a href="{{ url_for('citizen.notifications') }}" class="pro-link">View all</a></div>
+  <div class="adm-bottom-grid">
+    <section class="adm-panel" id="notifications" style="margin-bottom:0">
+      <div class="adm-panel-head">
+        <div class="adm-panel-title">
+          <span class="adm-panel-icon adm-icon-pink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+          <div><p class="admin-eyebrow">UPDATES</p><h2>Notifications</h2></div>
+        </div>
+        <div class="adm-actions">
+          {% if unread_notification_count %}<form class="adm-inline-form" method="post" action="{{ url_for('citizen.notifications_read_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('citizen.dashboard') }}"><button class="cset-btn cset-btn-ghost" type="submit">Mark All Read</button></form>{% endif %}
+          <a class="adm-link" href="{{ url_for('citizen.notifications') }}">View All</a>
+        </div>
       </div>
-      <div class="pro-panel">
-        {% if notifications %}
-        <ul class="pro-notice-list">
-          {% for notice in notifications %}
-          <li class="pro-notice{% if notice.read_status == 'unread' %} is-unread{% endif %}">
-            <span class="pro-notice-icon type-{{ notice.notification_type or 'system' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
-            <div class="pro-notice-body">
-              <p class="pro-notice-title">{{ notice.notification_title }}</p>
-              <p class="pro-muted">{{ notice.notification_message }}</p>
-              <p class="pro-notice-meta">{{ notice.created_date.strftime("%d %b %Y, %H:%M") if notice.created_date else "" }} · {{ notice.notification_type|replace('_',' ')|title }}</p>
+      {% if notifications %}
+      <div class="adm-notif-list">
+        {% for notice in notifications %}
+        <div class="adm-notif adm-notif-{{ 'warning' if notice.notification_type in ['payment', 'appointment'] else 'info' }}{% if notice.read_status == 'unread' %} is-unread{% endif %}">
+          <span class="adm-notif-priority"></span>
+          <div class="adm-notif-body">
+            <div class="adm-notif-top"><strong>{{ notice.notification_title }}</strong><time>{{ notice.created_date.strftime('%d %b %Y, %H:%M') if notice.created_date else '' }}</time></div>
+            <p>{{ notice.notification_message }}</p>
+            <div class="adm-notif-actions">
+              <span class="adm-priority-badge">{{ notice.notification_type|replace('_',' ')|title }}</span>
+              {% if notice.read_status == 'unread' %}
+              <form class="adm-inline-form" method="post" action="{{ url_for('citizen.notification_read', notification_id=notice.notification_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('citizen.dashboard') }}"><button class="adm-link-btn" type="submit">Mark as Read</button></form>
+              {% else %}<span class="adm-priority-badge">Read</span>{% endif %}
             </div>
-            {% if notice.read_status == 'unread' %}
-            <form method="post" action="{{ url_for('citizen.notification_read', notification_id=notice.notification_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('citizen.dashboard') }}"><button class="pro-chip-btn pro-chip-soft" type="submit">Read</button></form>
-            {% else %}<span class="pro-badge pro-badge-muted">Read</span>{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <p class="pro-muted">No notifications yet. Status, payment, and appointment updates will appear here.</p>
-        {% endif %}
+          </div>
+        </div>
+        {% endfor %}
       </div>
+      {% else %}
+      <div class="adm-empty"><p>No notifications yet. Status, payment, and appointment updates will appear here.</p></div>
+      {% endif %}
     </section>
 
-    <section class="dash-section pro-col" id="payments" aria-labelledby="payments-heading">
-      <div class="section-heading pro-section-head"><div><p class="pro-kicker">Finance</p><h2 id="payments-heading">Payment overview</h2></div><a href="{{ url_for('citizen.payments') }}" class="pro-link">History</a></div>
-      <div class="pro-panel">
-        {% if payment_rows %}
-        <ul class="pro-pay-list">
-          {% for row in payment_rows %}
-          {% set p = row.payment %}
-          <li class="pro-pay-item">
-            <span class="pro-pay-icon status-{{ p.payment_status }}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
-            <div class="pro-pay-body">
-              <p class="pro-pay-title">₱{{ "%.2f"|format(p.amount) }} <span class="pro-badge pro-badge-{{ 'green' if p.payment_status=='paid' else 'amber' if p.payment_status=='pending' else 'muted' }}">{{ row.status_label }}</span></p>
-              <p class="pro-muted">{{ row.application.tracking_number if row.application else "—" }}{% if row.application %} · {{ row.application.service.service_name }}{% endif %}</p>
-              <p class="pro-notice-meta">{{ row.method_label }}{% if p.transaction_date %} · {{ p.transaction_date.strftime("%d %b %Y") }}{% endif %} · Ref: {{ p.payment_reference }}</p>
-            </div>
-            {% if row.receipt_route and row.application %}<a class="pro-chip-btn pro-chip-blue" href="{{ url_for(row.receipt_route, application_id=row.application.application_id) }}">Receipt</a>{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <p class="pro-muted">No payment records found for your applications.</p>
-        {% endif %}
+    <section class="adm-panel" id="payments" style="margin-bottom:0">
+      <div class="adm-panel-head">
+        <div class="adm-panel-title">
+          <span class="adm-panel-icon adm-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span>
+          <div><p class="admin-eyebrow">FINANCE</p><h2>Payment overview</h2></div>
+        </div>
+        <a class="adm-link" href="{{ url_for('citizen.payments') }}">History</a>
       </div>
+      {% if payment_rows %}
+      <div class="adm-notif-list">
+        {% for row in payment_rows %}
+        {% set p = row.payment %}
+        {% set pay_tone = 'success' if p.payment_status == 'paid' else 'warning' if p.payment_status == 'pending' else 'info' %}
+        <div class="adm-notif adm-notif-{{ pay_tone }}">
+          <span class="adm-notif-priority"></span>
+          <div class="adm-notif-body">
+            <div class="adm-notif-top"><strong>₱{{ "%.2f"|format(p.amount) }}</strong><time>{{ p.transaction_date.strftime('%d %b %Y') if p.transaction_date else '' }}</time></div>
+            <p>{{ row.application.tracking_number if row.application else '—' }}{% if row.application %} · {{ row.application.service.service_name }}{% endif %}</p>
+            <div class="adm-notif-actions">
+              <span class="adm-priority-badge">{{ row.status_label }}</span>
+              <span class="adm-timeline-meta">{{ row.method_label }}{% if p.payment_reference %} · Ref: {{ p.payment_reference }}{% endif %}</span>
+              {% if row.receipt_route and row.application %}<a class="adm-link-btn" href="{{ url_for(row.receipt_route, application_id=row.application.application_id) }}">Receipt</a>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="adm-empty"><p>No payment records found for your applications.</p></div>
+      {% endif %}
     </section>
   </div>
 
-  <section class="dash-section" id="government-services" aria-labelledby="services-heading">
-    <div class="section-heading pro-section-head"><div><p class="pro-kicker">Catalog</p><h2 id="services-heading">Available services</h2></div><a href="{{ url_for('citizen.services') }}" class="pro-link">Browse all services</a></div>
-    <div class="pro-services-grid">
+  <section class="adm-panel" id="government-services">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V9l6-5 6 5v11"/><path d="M10 20v-6h4v6"/></svg></span>
+        <div><p class="admin-eyebrow">CATALOG</p><h2>Available services</h2></div>
+      </div>
+      <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.services') }}">Browse All Services</a>
+    </div>
+    <div class="adm-quick-grid">
       {% for group in service_groups %}
-      <article class="pro-service-card tone-{{ group.icon }}">
-        <div class="pro-service-icon" aria-hidden="true">
-          {% if group.icon == 'dfa' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          {% elif group.icon in ['psa','cert'] %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
-          {% elif group.icon in ['nbi','shield'] %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          {% elif group.icon == 'sss' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
-          {% elif group.icon == 'lgu' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
-          {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/></svg>{% endif %}
-        </div>
-        <p class="pro-kicker">{{ group.department }}</p>
-        <h3>{{ group.title }}</h3>
-        <p class="pro-muted">{{ group.description }}</p>
-        <a class="pro-chip-btn pro-chip-blue pro-service-cta" href="{{ group.url }}">Open service</a>
-      </article>
+      {% set tone = {'dfa':'blue','psa':'pink','nbi':'violet','philsys':'teal','id':'teal','sss':'slate','police':'green','shield':'green','lgu':'green','cedula':'amber','cert':'amber'}.get(group.icon, 'blue') %}
+      <a class="adm-quick adm-quick-{{ tone }}" href="{{ group.url }}">
+        <span class="adm-quick-icon" aria-hidden="true">
+          {% if group.icon == 'dfa' %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          {% elif group.icon in ['psa','cert'] %}<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+          {% elif group.icon in ['nbi','shield'] %}<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          {% elif group.icon == 'sss' %}<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+          {% elif group.icon == 'lgu' %}<svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          {% else %}<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/></svg>{% endif %}
+        </span>
+        <span class="cdz-quick-body"><span class="cdz-quick-eyebrow">{{ group.department }}</span><span class="cdz-quick-title">{{ group.title }}</span><span class="cdz-quick-text">{{ group.description }}</span></span>
+        <span class="cdz-quick-arrow">→</span>
+      </a>
       {% endfor %}
     </div>
   </section>
 
-  <section class="dash-section" id="my-documents" aria-labelledby="documents-heading">
-    <div class="section-heading pro-section-head"><div><p class="pro-kicker">Records</p><h2 id="documents-heading">Documents & releases</h2></div></div>
-    <div class="pro-two-col pro-two-equal">
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></span><div><h3>Uploaded documents</h3><p>Files submitted with your applications</p></div></div>
+  <section class="adm-panel" id="my-documents">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+        <div><p class="admin-eyebrow">RECORDS</p><h2>Documents &amp; releases</h2></div>
+      </div>
+    </div>
+    <div class="adm-bottom-grid" style="margin-bottom:0">
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Uploaded documents</div>
         {% if uploaded_documents %}
-        <ul class="pro-doc-list">
+        <div class="adm-notif-list">
           {% for req in uploaded_documents %}
-          <li><span class="pro-doc-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><div><p class="pro-doc-title">{{ req.requirement_name }}</p><p class="pro-muted">Verification: {{ req.verification_status|replace('_',' ')|title }}</p></div>{% if req.application_id and req.requirement_id %}<a class="pro-chip-btn pro-chip-soft" href="{{ url_for('citizen.application_document', application_id=req.application_id, requirement_id=req.requirement_id) }}">Open</a>{% endif %}</li>
+          <div class="adm-notif adm-notif-info">
+            <span class="adm-notif-priority"></span>
+            <div class="adm-notif-body">
+              <div class="adm-notif-top"><strong>{{ req.requirement_name }}</strong></div>
+              <p>Verification: {{ req.verification_status|replace('_',' ')|title }}</p>
+              {% if req.application_id and req.requirement_id %}<div class="adm-notif-actions"><a class="adm-link-btn" href="{{ url_for('citizen.application_document', application_id=req.application_id, requirement_id=req.requirement_id) }}">Open Document</a></div>{% endif %}
+            </div>
+          </div>
           {% endfor %}
-        </ul>
-        {% else %}<p class="pro-muted">No uploaded application documents on record.</p>{% endif %}
-      </article>
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span><div><h3>Confirmations & delivery</h3><p>Available confirmations and fulfillment status</p></div></div>
+        </div>
+        {% else %}
+        <div class="adm-empty"><p>No uploaded application documents on record.</p></div>
+        {% endif %}
+      </div>
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Confirmations &amp; delivery</div>
         {% if my_documents %}
-        <ul class="pro-doc-list">
+        <div class="adm-notif-list">
           {% for item in my_documents %}
           {% set app = item.application %}
-          <li><span class="pro-doc-icon alt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></span><div><p class="pro-doc-title">{{ app.service.service_name }}</p><p class="pro-muted pro-mono">{{ app.tracking_number }}</p><p class="pro-muted">{{ status_label_for(app) }}{% if item.delivery_status %} · Delivery: {{ item.delivery_status|replace('_',' ')|title }}{% endif %}</p></div>{% if item.confirmation_route %}<a class="pro-chip-btn pro-chip-blue" href="{{ url_for(item.confirmation_route, application_id=app.application_id) }}">Download</a>{% endif %}</li>
+          <div class="adm-notif adm-notif-success">
+            <span class="adm-notif-priority"></span>
+            <div class="adm-notif-body">
+              <div class="adm-notif-top"><strong>{{ app.service.service_name }}</strong></div>
+              <p class="adm-mono">{{ app.tracking_number }}</p>
+              <div class="adm-notif-actions">
+                <span class="adm-priority-badge">{{ status_label_for(app) }}</span>
+                {% if item.delivery_status %}<span class="adm-timeline-meta">Delivery: {{ item.delivery_status|replace('_',' ')|title }}</span>{% endif %}
+                {% if item.confirmation_route %}<a class="adm-link-btn" href="{{ url_for(item.confirmation_route, application_id=app.application_id) }}">Download</a>{% endif %}
+              </div>
+            </div>
+          </div>
           {% endfor %}
-        </ul>
-        {% else %}<p class="pro-muted">No application documents available yet.</p>{% endif %}
-      </article>
+        </div>
+        {% else %}
+        <div class="adm-empty"><p>No application documents available yet.</p></div>
+        {% endif %}
+      </div>
     </div>
   </section>
 
-  <section class="dash-section" id="account-help" aria-labelledby="account-help-heading">
-    <div class="section-heading pro-section-head"><div><p class="pro-kicker">Account</p><h2 id="account-help-heading">Profile, security & support</h2></div></div>
-    <div class="pro-two-col pro-two-equal">
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><div><h3>Profile & security</h3><p>Account details from your records</p></div></div>
-        <ul class="pro-info-list">
-          <li><span>Name</span><strong>{{ current_user.full_name or (current_user.first_name ~ ' ' ~ current_user.last_name) }}</strong></li>
-          <li><span>Email</span><strong>{{ current_user.email }}</strong></li>
-          <li><span>Verification</span><strong>{{ current_user.email_verification_status|replace('_',' ')|title }}</strong></li>
-          <li><span>Contact</span><strong>{{ current_user.contact_number or "Not provided" }}</strong></li>
-          <li><span>Address</span><strong>{{ current_user.address or "Not provided" }}</strong></li>
-          <li><span>Login OTP</span><strong>{{ "Enabled" if current_user.login_otp_enabled else "Disabled" }}</strong></li>
-        </ul>
-        <div class="pro-action-row">
-          <a class="dash-button pro-btn-soft" href="{{ url_for('citizen.profile') }}">Edit profile</a>
-          <a class="dash-button pro-btn-soft" href="{{ url_for('citizen_settings.index') }}">Settings</a>
-          <a class="dash-button pro-btn-soft" href="{{ url_for('citizen_settings.index') }}">Change password</a>
+  <section class="adm-panel" id="account-help">
+    <div class="adm-panel-head">
+      <div class="adm-panel-title">
+        <span class="adm-panel-icon adm-icon-slate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <div><p class="admin-eyebrow">ACCOUNT</p><h2>Profile, security &amp; support</h2></div>
+      </div>
+    </div>
+    <div class="adm-bottom-grid" style="margin-bottom:0">
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Profile &amp; security</div>
+        <dl class="cdz-info">
+          <div><dt>Name</dt><dd>{{ current_user.full_name or (current_user.first_name ~ ' ' ~ current_user.last_name) }}</dd></div>
+          <div><dt>Email</dt><dd>{{ current_user.email }}</dd></div>
+          <div><dt>Verification</dt><dd>{{ current_user.email_verification_status|replace('_',' ')|title }}</dd></div>
+          <div><dt>Contact</dt><dd>{{ current_user.contact_number or 'Not provided' }}</dd></div>
+          <div><dt>Address</dt><dd>{{ current_user.address or 'Not provided' }}</dd></div>
+          <div><dt>Login OTP</dt><dd>{{ 'Enabled' if current_user.login_otp_enabled else 'Disabled' }}</dd></div>
+        </dl>
+        <div class="adm-actions" style="justify-content:flex-start;margin-top:.9rem">
+          <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.profile') }}">Edit Profile</a>
+          <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen_settings.index') }}">Settings</a>
+          <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen_settings.index') }}">Change Password</a>
         </div>
-        <p class="pro-muted" style="margin-top:.75rem">Profile photo upload is not yet available in the current account schema.</p>
-      </article>
-      <article class="pro-panel">
-        <div class="pro-panel-head"><span class="pro-panel-icon pro-icon-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><div><h3>Help & support</h3><p>Guidance based on available records</p></div></div>
-        <div class="pro-help-list">
-          <a class="pro-help-item" href="{{ url_for('citizen.tracking') }}"><span class="pro-help-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><div><strong>Track applications</strong><p>View status history, progress, and transparency details.</p></div></a>
-          <a class="pro-help-item" href="{{ url_for('citizen.notifications') }}"><span class="pro-help-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg></span><div><strong>Notification center</strong><p>Review status, payment, and appointment updates.</p></div></a>
-          <a class="pro-help-item" href="{{ url_for('citizen.applications') }}"><span class="pro-help-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><div><strong>My applications</strong><p>Continue drafts, view details, and manage requests.</p></div></a>
+        <p class="cdz-note">Profile photo upload is not yet available in the current account schema.</p>
+      </div>
+      <div class="adm-chart-card">
+        <div class="adm-chart-title">Help &amp; support</div>
+        <div class="cdz-quick-list">
+          <a class="adm-quick adm-quick-blue" href="{{ url_for('citizen.tracking') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">Track Applications</span><span class="cdz-quick-text">View status history, progress, and transparency details.</span></span><span class="cdz-quick-arrow">→</span></a>
+          <a class="adm-quick adm-quick-violet" href="{{ url_for('citizen.notifications') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">Notification Center</span><span class="cdz-quick-text">Review status, payment, and appointment updates.</span></span><span class="cdz-quick-arrow">→</span></a>
+          <a class="adm-quick adm-quick-teal" href="{{ url_for('citizen.applications') }}"><span class="adm-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><span class="cdz-quick-body"><span class="cdz-quick-title">My Applications</span><span class="cdz-quick-text">Continue drafts, view details, and manage requests.</span></span><span class="cdz-quick-arrow">→</span></a>
         </div>
-        <p class="pro-muted" style="margin-top:.75rem">Online support ticket/issue-report submission is not available in the current schema. For record-specific concerns, contact the responsible office shown on the application/service details.</p>
-      </article>
+        <p class="cdz-note">Online support ticket submission is not available in the current schema. For record-specific concerns, contact the responsible office shown on the application/service details.</p>
+      </div>
     </div>
   </section>
 </div>

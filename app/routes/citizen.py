@@ -667,6 +667,7 @@ def dashboard():
         my_documents=my_documents[:8],
         status_label_for=_status_label,
         analytics=analytics,
+        now=datetime.now(),
     )
 
 

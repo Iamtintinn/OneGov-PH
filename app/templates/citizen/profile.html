@@ -4,12 +4,12 @@
 {% block site_header %}{% if is_admin_console_user %}{% include "admin/_header.html" %}{% else %}{% include "citizen/_header.html" %}{% endif %}{% endblock %}
 {% block content %}
 {% set admin_shell = is_admin_console_user %}
-<div class="{{ 'adm-dash' if admin_shell else 'dash-page site-width' }}">
-  <section class="{{ 'adm-dash-header' if admin_shell else 'citizen-settings-hero' }}" aria-labelledby="profile-heading">
+<div class="admin-main adm-dash">
+  <section class="adm-dash-header" aria-labelledby="profile-heading">
     <div>
-      <p class="{{ 'admin-eyebrow' if admin_shell else 'dash-kicker' }}">{{ 'ACCOUNT' if admin_shell else 'Citizen Identity' }}</p>
+      <p class="admin-eyebrow">ACCOUNT</p>
       <h1 id="profile-heading">My Profile</h1>
-      <p class="{{ 'adm-dash-welcome' if admin_shell else 'citizen-list-sub' }}">Your account overview, application activity, and government document history.</p>
+      <p class="adm-dash-welcome">Your account overview, application activity, and government document history.</p>
     </div>
   </section>
 

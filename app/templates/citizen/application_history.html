@@ -3,87 +3,107 @@
 {% block body_class %}citizen-dashboard{% endblock %}
 {% block site_header %}{% include "citizen/_header.html" %}{% endblock %}
 {% block content %}
-<div class="dash-page site-width">
-    <section class="dash-section citizen-list-page" aria-labelledby="applications-heading">
-        <div class="citizen-list-head">
+<div class="admin-main adm-dash">
+    <section aria-labelledby="applications-heading">
+        <div class="adm-dash-header">
             <div>
-                <p class="dash-kicker">Your requests</p>
+                <p class="admin-eyebrow">YOUR REQUESTS</p>
                 <h1 id="applications-heading">My applications</h1>
-                <p class="citizen-list-sub">View, search, and filter all applications submitted with your account.</p>
+                <p class="adm-dash-welcome">View, search, and filter all applications submitted with your account.</p>
+                <div class="adm-dash-date">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                    <span>{{ filtered_count }} {{ 'result' if filtered_count == 1 else 'results' }}</span>
+                </div>
             </div>
-            <div class="citizen-list-count"><strong>{{ filtered_count }}</strong><span>{{ 'result' if filtered_count == 1 else 'results' }}</span></div>
+            <div class="adm-dash-actions">
+                <form class="adm-filter-form" method="get" role="search" aria-label="Filter applications">
+                    <label class="adm-filter-field">
+                        <span>Search</span>
+                        <input type="search" name="q" value="{{ q }}" placeholder="Tracking number, service, department" autocomplete="off">
+                    </label>
+                    <label class="adm-filter-field">
+                        <span>Status</span>
+                        <select name="status">
+                            <option value="">All statuses</option>
+                            {% for key, label in status_options %}<option value="{{ key }}" {% if selected_status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <button class="cset-btn cset-btn-primary" type="submit">Apply</button>
+                    {% if q or selected_status %}<a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.applications') }}">Clear</a>{% endif %}
+                </form>
+            </div>
         </div>
-
-        <form class="citizen-filter-bar" method="get" role="search" aria-label="Filter applications">
-            <label class="citizen-filter-search">
-                <span class="visually-hidden">Search applications</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
-                <input type="search" name="q" value="{{ q }}" placeholder="Search by tracking number, service, or department">
-            </label>
-            <label class="citizen-filter-select">
-                <span class="visually-hidden">Filter by status</span>
-                <select name="status">
-                    <option value="">All statuses</option>
-                    {% for key, label in status_options %}<option value="{{ key }}" {% if selected_status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                </select>
-            </label>
-            <button class="citizen-filter-btn" type="submit">Search</button>
-            {% if q or selected_status %}<a class="citizen-filter-clear" href="{{ url_for('citizen.applications') }}">Clear</a>{% endif %}
-        </form>
 
         {% if applications %}
-        <div class="table-wrap citizen-table-wrap">
-            <table class="app-table citizen-app-table">
-                <caption class="visually-hidden">Applications submitted on your account</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Application ID</th>
-                        <th scope="col">Service</th>
-                        <th scope="col">Department</th>
-                        <th scope="col">Date submitted</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Payment</th>
-                        <th scope="col">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for application in applications %}
-                    <tr>
-                        <td data-label="Application ID"><span class="citizen-mono">{{ application.tracking_number }}</span></td>
-                        <td data-label="Service"><strong>{{ application.service.service_name }}</strong></td>
-                        <td data-label="Department">{{ application.department.department_name }}</td>
-                        <td data-label="Date submitted">{{ application.submission_date.strftime("%d %b %Y") }}</td>
-                        <td data-label="Status">{% set labels = status_labels_for(application.service, application) %}{% with status=application.application_status, labels=labels %}{% include "applications/_status.html" %}{% endwith %}</td>
-                        <td data-label="Payment">{% if application.payment_status %}{% with status=application.payment_status, labels=payment_status_labels %}{% include "applications/_status.html" %}{% endwith %}{% else %}<span class="citizen-muted">No payment</span>{% endif %}</td>
-                        <td data-label="Action">
-                            <div class="admin-row-actions">
-                                {% if application.application_status == 'draft' %}
-                                <a class="citizen-row-action" href="{{ url_for('citizen.application_continue', application_id=application.application_id) }}">Continue</a>
-                                {% else %}
-                                <a class="citizen-row-action" href="{{ url_for('citizen.application_detail', application_id=application.application_id) }}">View details <span aria-hidden="true">→</span></a>
-                                {% endif %}
-                                <form method="post" action="{{ url_for('citizen.delete_application', application_id=application.application_id) }}" class="admin-inline-form" onsubmit="return confirm('Move application {{ application.tracking_number }} to Archive? You can restore it later.');">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="admin-row-action admin-row-action--danger">Delete</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="adm-panel">
+            <div class="adm-panel-head">
+                <div class="adm-panel-title">
+                    <span class="adm-panel-icon adm-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></span>
+                    <div><p class="admin-eyebrow">APPLICATIONS</p><h2>Submitted applications</h2></div>
+                </div>
+            </div>
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table-compact">
+                    <caption class="visually-hidden">Applications submitted on your account</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Application ID</th>
+                            <th scope="col">Service</th>
+                            <th scope="col">Department</th>
+                            <th scope="col">Date submitted</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Payment</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for application in applications %}
+                        {% set labels = status_labels_for(application.service, application) %}
+                        <tr>
+                            <td data-label="Application ID"><span class="adm-mono">{{ application.tracking_number }}</span></td>
+                            <td data-label="Service"><strong>{{ application.service.service_name }}</strong></td>
+                            <td data-label="Department">{{ application.department.department_name }}</td>
+                            <td data-label="Date submitted">{{ application.submission_date.strftime("%d %b %Y") }}</td>
+                            <td data-label="Status"><span class="adm-status adm-status-{{ application.application_status }}">{{ labels.get(application.application_status, application.application_status|replace('_',' ')|title) }}</span></td>
+                            <td data-label="Payment">
+                                {% if application.payment_status %}
+                                <span class="adm-status adm-status-{{ application.payment_status }}">{{ payment_status_labels.get(application.payment_status, application.payment_status|replace('_',' ')|title) }}</span>
+                                {% else %}<span class="adm-muted">No payment</span>{% endif %}
+                            </td>
+                            <td data-label="Action">
+                                <div class="adm-actions">
+                                    {% if application.application_status == 'draft' %}
+                                    <a class="adm-link" href="{{ url_for('citizen.application_continue', application_id=application.application_id) }}">Continue</a>
+                                    {% else %}
+                                    <a class="adm-link" href="{{ url_for('citizen.application_detail', application_id=application.application_id) }}">View details</a>
+                                    {% endif %}
+                                    <form method="post" action="{{ url_for('citizen.delete_application', application_id=application.application_id) }}" class="adm-inline-form" onsubmit="return confirm('Move application {{ application.tracking_number }} to Archive? You can restore it later.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="adm-link-btn cdz-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
         {% elif total_count > 0 %}
-        <div class="citizen-empty-state">
-            <h2>No applications found</h2>
-            <p>Try adjusting your search or status filter.</p>
-            <a class="citizen-filter-clear" href="{{ url_for('citizen.applications') }}">Clear filters</a>
+        <div class="adm-panel">
+            <div class="adm-empty">
+                <h2>No applications found</h2>
+                <p>Try adjusting your search or status filter.</p>
+                <a class="cset-btn cset-btn-ghost" href="{{ url_for('citizen.applications') }}">Clear filters</a>
+            </div>
         </div>
         {% else %}
-        <div class="citizen-empty-state">
-            <h2>No applications yet</h2>
-            <p>You have not submitted any applications. Start by browsing available services.</p>
-            <a class="citizen-filter-btn" href="{{ url_for('citizen.services') }}">Browse services</a>
+        <div class="adm-panel">
+            <div class="adm-empty">
+                <h2>No applications yet</h2>
+                <p>You have not submitted any applications. Start by browsing available services.</p>
+                <a class="cset-btn cset-btn-primary" href="{{ url_for('citizen.services') }}">Browse services</a>
+            </div>
         </div>
         {% endif %}
     </section>
