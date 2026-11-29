@@ -1,5 +1,6 @@
-"""Public citizen chatbot endpoint - Gemini-backed, scoped to landing/citizen services."""
+"""Public citizen chatbot endpoint - Gemini-backed with local fallback, scoped to public services."""
 
+import re
 import time
 
 import requests
@@ -81,6 +82,54 @@ OneGov PH Landing Page/Citizen Service Context (public):
 - Login goes to existing login page; Get Started goes to registration.
 """
 
+ADMIN_REFUSAL = (
+    "I’m sorry, but I can only assist with publicly available citizen services and "
+    "information displayed on the OneGov PH website. I cannot provide information "
+    "about administrative functions or internal system operations."
+)
+OUT_OF_SCOPE = (
+    "I’m here specifically to help with OneGov PH citizen services. I can assist you "
+    "with application requirements, government document services, fees, payment "
+    "instructions, and application tracking. Is there anything about these services "
+    "I can help you with?"
+)
+MISSING_INFO = (
+    "I’m sorry, but that information is not currently available in the OneGov PH "
+    "citizen services information. Please refer to the relevant government agency "
+    "for confirmation."
+)
+IDENTITY = (
+    "I’m GovAssist, your government assistance assistant. I’m here to help citizens "
+    "understand available government services, application requirements, payment "
+    "instructions, and document tracking."
+)
+
+_SERVICE_ALIASES = (
+    ("birth", ("birth certificate", "psa birth", "birth")),
+    ("cenomar", ("cenomar", "certificate of no marriage", "no marriage")),
+    ("philsys", ("philsys", "national id", "philippine id", "phil id")),
+    ("barangay", ("barangay clearance", "barangay")),
+    ("nbi", ("nbi clearance", "nbi", "clearance")),
+    ("ss number", ("sss", "ss number", "social security")),
+    ("residency", ("certificate of residency", "residency", "proof of residence")),
+    ("senior", ("senior citizen", "senior id", "senior")),
+    ("passport", ("passport", "dfa")),
+)
+
+_OUT_OF_SCOPE_TERMS = (
+    "weather", "joke", "homework", "recipe", "movie", "music", "sports",
+    "basketball", "election", "president", "politics", "stock market", "crypto",
+    "programming", "python", "javascript", "write code", "essay", "dating",
+    "horoscope",
+)
+
+_ADMIN_TERMS = (
+    "admin", "administrator", "dashboard", "audit trail", "staff management",
+    "account creation", "admin portal", "internal system", "internal process",
+    "backend", "database", "api key", "administrative permission",
+    "system operation",
+)
+
 _RATE = {}
 _RATE_WINDOW = 60
 _RATE_MAX = 12
@@ -97,9 +146,9 @@ def _rate_limited(ip):
     return False
 
 
-def _service_context():
+def _active_service_rows():
     try:
-        rows = db.session.scalars(
+        return db.session.scalars(
             db.select(Service)
             .join(Department, Service.department_id == Department.department_id)
             .where(Service.service_status == "active", Department.department_status == "active")
@@ -107,9 +156,13 @@ def _service_context():
         ).all()
     except Exception:
         db.session.rollback()
-        return "Active services: unavailable."
+        return []
+
+
+def _service_context():
+    rows = _active_service_rows()
     if not rows:
-        return "Active services: none currently listed."
+        return "Active services: unavailable or none currently listed."
     lines = ["Active citizen services currently displayed:"]
     for s in rows:
         fee = getattr(s, "processing_fee", None)
@@ -138,6 +191,179 @@ def _build_prompt(message, history):
     return "\n".join(parts)
 
 
+def _normalized(text):
+    return re.sub(r"\s+", " ", (text or "").lower()).strip()
+
+
+def _fee_text(service):
+    fee = getattr(service, "processing_fee", None)
+    if fee is None:
+        return "not listed"
+    try:
+        if float(fee) == 0:
+            return "free"
+        return f"PHP {fee:,.2f}"
+    except (TypeError, ValueError):
+        return f"PHP {fee}"
+
+
+def _requirement_bullets(service):
+    requirements = (getattr(service, "service_requirements", None) or "").strip()
+    if not requirements:
+        return "No requirements are listed for this service."
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", requirements) if part.strip()]
+    return "\n".join(f"- {part}" for part in parts)
+
+
+def _service_from_message(text, rows):
+    for token, aliases in _SERVICE_ALIASES:
+        if not any(alias in text for alias in aliases):
+            continue
+        for service in rows:
+            if token in (service.service_name or "").lower():
+                return service
+    return None
+
+
+def _service_summary(service, text):
+    name = service.service_name
+    department = service.department.department_name if service.department else "the assigned agency"
+    lines = [f"{name} ({department})"]
+    if service.description:
+        lines.append(service.description)
+    lines.append(f"Processing fee: {_fee_text(service)}.")
+    eta = getattr(service, "estimated_processing_time", None)
+    if eta:
+        lines.append(f"Estimated processing time: {eta}.")
+    if not any(word in text for word in ("fee", "cost", "price", "how much", "processing time", "how long", "duration")):
+        lines.append("Requirements:")
+        lines.append(_requirement_bullets(service))
+    lines.append(
+        "You can apply through OneGov PH by creating an account, choosing this service, "
+        "submitting your information and requirements, paying online, and tracking your application."
+    )
+    return "\n".join(lines)
+
+
+def _services_reply(rows):
+    if not rows:
+        return "No active government services are currently listed on OneGov PH."
+    lines = ["These government services are currently available on OneGov PH:"]
+    for service in rows:
+        department = service.department.department_name if service.department else "Agency not listed"
+        eta = getattr(service, "estimated_processing_time", None) or "processing time not listed"
+        lines.append(f"- {service.service_name} ({department}) - {_fee_text(service)}; {eta}")
+    lines.append("Ask me about a service for its requirements, fee, processing time, or application steps.")
+    return "\n".join(lines)
+
+
+def _fees_reply(rows):
+    if not rows:
+        return "No active service fees are currently listed on OneGov PH."
+    lines = ["Here are the listed processing fees:"]
+    for service in rows:
+        lines.append(f"- {service.service_name}: {_fee_text(service)}")
+    return "\n".join(lines)
+
+
+def _times_reply(rows):
+    if not rows:
+        return "No active processing times are currently listed on OneGov PH."
+    lines = ["Here are the listed estimated processing times:"]
+    for service in rows:
+        eta = getattr(service, "estimated_processing_time", None) or "Not listed"
+        lines.append(f"- {service.service_name}: {eta}")
+    return "\n".join(lines)
+
+
+def _local_reply(message):
+    text = _normalized(message)
+    rows = _active_service_rows()
+    service = _service_from_message(text, rows)
+
+    if any(term in text for term in _ADMIN_TERMS):
+        return ADMIN_REFUSAL
+    if any(term in text for term in ("password", "otp", "one-time password", "verification code", "my personal information", "my account details", "private records", "another citizen", "someone else")):
+        return (
+            "For your security, I can’t access or share passwords, OTPs, private account "
+            "records, or another person’s information. Please sign in to your OneGov PH "
+            "account or use Help & Support for account assistance."
+        )
+    if any(term in text for term in ("who are you", "what are you", "your name")):
+        return IDENTITY
+    if any(term in text for term in _OUT_OF_SCOPE_TERMS):
+        return OUT_OF_SCOPE
+    if any(term in text for term in ("thank", "thanks")):
+        return "You’re welcome. Is there anything else I can help you with about OneGov PH services?"
+    if len(text) <= 40 and re.search(r"\b(hello|hi|hey|good morning|good afternoon|good evening)\b", text):
+        return (
+            "Hello! Welcome to OneGov PH. I’m GovAssist, your government assistance "
+            "assistant. I can help with government services, requirements, fees, payment "
+            "instructions, and application tracking. How can I assist you today?"
+        )
+
+    if service:
+        return _service_summary(service, text)
+    if any(term in text for term in ("track", "status", "reference number")):
+        return (
+            "You can track an application in the Application Tracking section using your "
+            "reference number. For full details and history, sign in to your OneGov PH "
+            "account. I can’t access private application records from this chat."
+        )
+    if any(term in text for term in ("available services", "what services", "which services", "list services", "government services", "services available", "what can i apply", "offer")):
+        return _services_reply(rows)
+    if any(term in text for term in ("delivery", "pickup", "courier", "document delivery")):
+        return (
+            "Delivery or pickup details are shown in your application and tracking records "
+            "after processing. You can monitor progress in the Application Tracking section."
+        )
+    if any(term in text for term in ("requirement", "requirements", "required document", "required documents", "bring")):
+        return (
+            "Please tell me which service you’re asking about. These are the available "
+            "services:\n" + _services_reply(rows)
+        )
+    if any(term in text for term in ("fee", "fees", "cost", "price", "how much")):
+        return _fees_reply(rows)
+    if any(term in text for term in ("processing time", "how long", "turnaround", "duration")):
+        return _times_reply(rows)
+    if any(term in text for term in ("apply", "application", "procedure", "process", "steps", "how do i", "how to")):
+        return (
+            "To apply through OneGov PH:\n"
+            "1. Create an account or sign in.\n"
+            "2. Choose a government service.\n"
+            "3. Submit your application and requirements.\n"
+            "4. Pay the listed processing fee online.\n"
+            "5. Track your application using your reference number.\n\n"
+            "Tell me which service you’re interested in for its specific requirements and fee."
+        )
+    if any(term in text for term in ("pay", "payment", "online payment")):
+        return (
+            "After submitting your application, you can pay the listed processing fee "
+            "online through OneGov PH. The fee is shown for each service before payment, "
+            "and your payment record appears in your account."
+        )
+    if any(term in text for term in ("account", "register", "sign up", "sign in", "login", "log in")):
+        return (
+            "To use OneGov PH, create an account through Get Started/Register, then sign "
+            "in. From your account you can choose services, submit requirements, pay "
+            "online, and track applications."
+        )
+    if any(term in text for term in ("contact", "support", "help")):
+        return (
+            "You can use the Help & Support link in the website footer, or sign in to "
+            "your OneGov PH account to manage your applications and settings."
+        )
+    return MISSING_INFO
+
+
+def _fallback_reply(message):
+    try:
+        return _local_reply(message)
+    except Exception:
+        current_app.logger.exception("Chatbot local fallback failed")
+        return MISSING_INFO
+
+
 @chatbot_bp.route("/message", methods=["POST"])
 def message():
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
@@ -159,7 +385,8 @@ def message():
 
     api_key = current_app.config.get("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return jsonify({"reply": "I’m sorry, the assistant is temporarily unavailable. Please try again later."}), 503
+        current_app.logger.warning("Chatbot GEMINI_API_KEY is not configured; using local fallback.")
+        return jsonify({"reply": _fallback_reply(user_message)})
 
     prompt = _build_prompt(user_message, clean_history)
     payload = {
@@ -186,11 +413,12 @@ def message():
             break
 
     if resp is None:
-        return jsonify({"reply": "I’m sorry, I’m having trouble connecting right now. Please try again in a moment."}), 503
+        current_app.logger.warning("Chatbot Gemini unavailable; using local fallback.")
+        return jsonify({"reply": _fallback_reply(user_message)})
 
     if not resp.ok:
-        current_app.logger.warning("Chatbot Gemini error %s: %s", last_status, last_text)
-        return jsonify({"reply": "I’m sorry, I couldn’t process that request right now. Please try again later."}), 503
+        current_app.logger.warning("Chatbot Gemini error %s: %s; using local fallback.", last_status, last_text)
+        return jsonify({"reply": _fallback_reply(user_message)})
 
     body = resp.json() or {}
     candidates = body.get("candidates") or []
@@ -200,6 +428,6 @@ def message():
         reply = " ".join((p.get("text") or "") for p in parts if isinstance(p, dict)).strip()
 
     if not reply:
-        reply = "I’m sorry, but that information is not currently available in the OneGov PH citizen services information. Please refer to the relevant government agency for confirmation."
+        reply = _fallback_reply(user_message)
 
     return jsonify({"reply": reply[:4000]})

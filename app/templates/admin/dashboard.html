@@ -219,7 +219,7 @@
   </section>
 
   <section class="adm-panel">
-    <div class="adm-panel-head"><div class="adm-panel-title"><span class="adm-panel-icon adm-icon-slate"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><p class="admin-eyebrow">STAFF ACTIVITY & PERFORMANCE</p><h2>Administrative Team</h2></div></div>{% if can_manage_accounts %}<a class="cset-btn cset-btn-ghost" href="{{ url_for('admin.accounts') }}">Manage Accounts</a>{% endif %}</div>
+    <div class="adm-panel-head"><div class="adm-panel-title"><span class="adm-panel-icon adm-icon-slate"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><p class="admin-eyebrow">STAFF ACTIVITY & PERFORMANCE</p><h2>Administrative Team</h2></div></div>{% if can_manage_accounts %}<a class="cset-btn cset-btn-ghost" href="{{ url_for('admin.accounts') }}">{{ 'Manage Accounts' if is_system_admin else 'Manage Citizen Accounts' }}</a>{% endif %}</div>
     <div class="adm-mini-stats">
       <div class="adm-mini-stat"><span>Total Administrative Accounts</span><strong>{{ staff_totals.total }}</strong></div>
       <div class="adm-mini-stat"><span>Active Staff</span><strong>{{ staff_totals.active }}</strong></div>
@@ -230,7 +230,7 @@
       {% for row in staff_rows %}
       <tr>
         <td>{{ row.user.full_name }}</td><td>{{ row.role }}</td><td>{{ row.assigned }}</td><td>{{ row.processing }}</td><td>{{ row.completed }}</td><td>{{ row.pending }}</td>
-        <td>{% if can_manage_accounts %}<a class="adm-icon-btn" href="{{ url_for('admin.account_detail', user_id=row.user.user_id) }}" title="View"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></a>{% else %}<span class="adm-muted">Restricted</span>{% endif %}</td>
+        <td>{% if is_system_admin %}<a class="adm-icon-btn" href="{{ url_for('admin.account_detail', user_id=row.user.user_id) }}" title="View"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></a>{% else %}<span class="adm-muted">Restricted</span>{% endif %}</td>
       </tr>
       {% else %}<tr><td colspan="7" class="adm-empty">No staff records available.</td></tr>{% endfor %}
     </tbody></table></div>

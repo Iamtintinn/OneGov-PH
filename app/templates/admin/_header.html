@@ -82,12 +82,14 @@
                     <span>Account Management</span>
                 </a>
             </li>
+            {% if is_system_admin %}
             <li>
                 <a class="sidebar-link{% if page == 'admin.account_creation' %} is-active{% endif %}" href="{{ url_for('admin.account_creation') }}" title="Account Creation">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3"></circle><path d="M4 19c1.2-2.7 3.4-4 6-4 1 0 1.9.2 2.7.6"></path><path d="M18 12v8"></path><path d="M14 16h8"></path></svg>
                     <span>Account Creation</span>
                 </a>
             </li>
+            {% endif %}
             <li>
                 <a class="sidebar-link{% if page == 'admin_audit.index' %} is-active{% endif %}" href="{{ url_for('admin_audit.index') }}" title="Audit Trail">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
