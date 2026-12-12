@@ -63,17 +63,24 @@
       <div class="adm-chart-card">
         <div class="adm-chart-title">Status distribution</div>
         {% if analytics.status_chart %}
-        <div class="pro-donut-wrap cdz-donut-wrap">
-          <div class="pro-donut" style="background: {{ analytics.donut_gradient }};" aria-hidden="true"><div class="pro-donut-hole"><strong>{{ analytics.total_apps }}</strong><span>Total</span></div></div>
-          <ul class="pro-legend" aria-label="Application status distribution">
-            {% for item in analytics.status_chart %}
-            <li><span class="pro-dot" style="background: {{ item.color }}"></span><span class="pro-legend-label">{{ item.label }}</span><span class="pro-legend-val">{{ item.count }} <small>({{ item.percent }}%)</small></span></li>
-            {% endfor %}
-          </ul>
-        </div>
+        {% set donut_data = namespace(items=[]) %}
+        {% for item in analytics.status_chart %}
+          {% set _ = donut_data.items.append({"label": item.label, "value": item.count, "color": item.color}) %}
+        {% endfor %}
+        <div class="cdz-donut-mount" data-donut-chart='{{ {"title":"Application status distribution","totalLabel":"Total","data": donut_data.items} | tojson }}'></div>
+        <noscript>
+          <div class="pro-donut-wrap cdz-donut-wrap">
+            <div class="pro-donut" style="background: {{ analytics.donut_gradient }};" aria-hidden="true"><div class="pro-donut-hole"><strong>{{ analytics.total_apps }}</strong><span>Total</span></div></div>
+            <ul class="pro-legend" aria-label="Application status distribution">
+              {% for item in analytics.status_chart %}
+              <li><span class="pro-dot" style="background: {{ item.color }}"></span><span class="pro-legend-label">{{ item.label }}</span><span class="pro-legend-val">{{ item.count }} <small>({{ item.percent }}%)</small></span></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </noscript>
         {% else %}
-        <div class="pro-empty-chart cdz-empty-chart">
-          <div class="pro-donut pro-donut-empty" aria-hidden="true"><div class="pro-donut-hole"><strong>0</strong><span>No data</span></div></div>
+        <div class="cdz-empty-chart-v2">
+          <div class="cdz-donut-v2-empty-ring" aria-hidden="true"><div class="cdz-donut-v2-empty-hole"><strong>0</strong><span>No data</span></div></div>
           <p>No application status data yet. Start by applying for a service.</p>
         </div>
         {% endif %}
@@ -81,15 +88,22 @@
 
       <div class="adm-chart-card">
         <div class="adm-chart-title">Submissions (last 6 months)</div>
-        <div class="pro-bars" role="img" aria-label="Monthly application submissions for the last six months">
-          {% for bar in analytics.monthly_chart %}
-          <div class="pro-bar-col">
-            <span class="pro-bar-count">{{ bar.count }}</span>
-            <div class="pro-bar-track"><span class="pro-bar-fill" style="height: {{ bar.height if bar.count else 4 }}%;{% if not bar.count %} opacity:.25;{% endif %}"></span></div>
-            <span class="pro-bar-label">{{ bar.label }}</span>
+        {% set sankey_data = namespace(items=[]) %}
+        {% for bar in analytics.monthly_chart %}
+          {% set _ = sankey_data.items.append({"label": bar.label, "value": bar.count, "color": "#2563EB" if bar.count else "#94A3B8"}) %}
+        {% endfor %}
+        <div class="cdz-sankey-mount" data-sankey-chart='{{ {"title":"Submissions last 6 months","data": sankey_data.items} | tojson }}'></div>
+        <noscript>
+          <div class="pro-bars" role="img" aria-label="Monthly application submissions for the last six months">
+            {% for bar in analytics.monthly_chart %}
+            <div class="pro-bar-col">
+              <span class="pro-bar-count">{{ bar.count }}</span>
+              <div class="pro-bar-track"><span class="pro-bar-fill" style="height: {{ bar.height if bar.count else 4 }}%;{% if not bar.count %} opacity:.25;{% endif %}"></span></div>
+              <span class="pro-bar-label">{{ bar.label }}</span>
+            </div>
+            {% endfor %}
           </div>
-          {% endfor %}
-        </div>
+        </noscript>
         {% if analytics.monthly_max == 0 %}<p class="cdz-note">No submissions in the last 6 months.</p>{% endif %}
       </div>
 
@@ -408,4 +422,8 @@
     </div>
   </section>
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart-donut.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart-sankey.js') }}"></script>
 {% endblock %}
